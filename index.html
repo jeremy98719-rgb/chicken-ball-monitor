@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <link rel="stylesheet" href="./style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>雞隻豐富化球監測系統</title>
+</head>
+
+<body>
+
+    <header class="page-header">
+        <h1>雞隻豐富化球監測系統</h1>
+        <p>Chicken Enrichment Ball Monitoring System</p>
+    </header>
+
+    <main>
+
+        <section class="dashboard">
+
+            <div class="card usage">
+                <h2>使用次數 U</h2>
+                <p id="usage">--</p>
+                <span>次</span>
+            </div>
+
+            <div class="card playtime">
+                <h2>累積遊玩時間 T</h2>
+                <p id="playtime">--</p>
+                <span>分鐘</span>
+            </div>
+
+            <div class="card lastuse">
+                <h2>距離上次使用 I</h2>
+                <p id="lastuse">--</p>
+                <span>分鐘</span>
+            </div>
+
+            <div class="card connection">
+                <h2>藍牙連線狀態</h2>
+                <p id="connection">尚未連線</p>
+                <span id="connectionText">等待 ESP32</span>
+            </div>
+
+        </section>
+
+        <section class="history-section">
+
+            <h2 class="history-title">近七日使用紀錄</h2>
+
+            <div class="history">
+
+                <div class="history-header">
+                    <span>每日使用次數</span>
+                    <span id="historyStatus">尚無資料</span>
+                </div>
+
+                <div id="usageChart" class="chart"></div>
+
+            </div>
+
+        </section>
+
+        <section class="data-section">
+
+            <h2>資料管理</h2>
+
+            <p id="dataMode">目前尚未載入資料</p>
+
+            <button id="demoButton">
+                載入展示資料
+            </button>
+            <button id="connectButton">連接 ESP32</button>
+
+            <button id="clearDemoButton" class="secondary-button">
+                清除展示資料
+            </button>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>Chicken Enrichment Ball Monitoring System</p>
+    </footer>
+
+    <script src="./script.js"></script>
+
+</body>
+</html>
