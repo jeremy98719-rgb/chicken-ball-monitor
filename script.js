@@ -24,7 +24,6 @@ const DEMO_DATA_KEY = "chickenBallDemoData";
 
 
 // ===== ESP32 藍牙設定 =====
-// 未來 ESP32 也必須使用相同 UUID
 
 const BLE_SERVICE_UUID =
     "12345678-1234-5678-1234-56789abcdef0";
@@ -34,6 +33,34 @@ const BLE_CHARACTERISTIC_UUID =
 
 let bleDevice = null;
 let bleCharacteristic = null;
+
+
+// ===== 時間換算：秒數轉時分秒 =====
+
+function formatDuration(seconds) {
+
+    seconds = Math.max(0, Math.floor(Number(seconds) || 0));
+
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainingSeconds = seconds % 60;
+
+    let result = [];
+
+    if (hours > 0) {
+        result.push(`${hours} 小時`);
+    }
+
+    if (minutes > 0) {
+        result.push(`${minutes} 分`);
+    }
+
+    if (remainingSeconds > 0 || result.length === 0) {
+        result.push(`${remainingSeconds} 秒`);
+    }
+
+    return result.join(" ");
+}
 
 
 // ===== 安全讀取資料 =====
@@ -92,7 +119,7 @@ function saveRealData() {
 }
 
 
-// ===== 繪製近七日圖表 =====
+// ===== 繪製近七日遊玩時間圖表 =====
 
 function drawChart(data, mode) {
 
@@ -100,13 +127,19 @@ function drawChart(data, mode) {
 
     const dates = getLastSevenDays();
 
-    const chartData = dates.map(date => ({
-        ...date,
-        value: Number(data[date.key]?.usage || 0)
-    }));
+    const chartData = dates.map(date => {
+
+        const seconds = Number(data[date.key]?.playtime || 0);
+
+        return {
+            ...date,
+            seconds: seconds,
+            minutes: Math.round(seconds / 60 * 10) / 10
+        };
+    });
 
     const maxValue = Math.max(
-        ...chartData.map(item => item.value),
+        ...chartData.map(item => item.minutes),
         1
     );
 
@@ -117,13 +150,13 @@ function drawChart(data, mode) {
 
         const number = document.createElement("div");
         number.className = "chart-value";
-        number.textContent = itemData.value;
+        number.textContent = `${itemData.minutes} 分`;
 
         const bar = document.createElement("div");
         bar.className = "chart-bar";
 
         bar.style.height =
-            `${itemData.value / maxValue * 100}%`;
+            `${itemData.minutes / maxValue * 100}%`;
 
         const label = document.createElement("div");
         label.className = "chart-label";
@@ -136,7 +169,7 @@ function drawChart(data, mode) {
         chart.appendChild(item);
     });
 
-    const hasData = chartData.some(item => item.value > 0);
+    const hasData = chartData.some(item => item.seconds > 0);
 
     if (mode === "demo") {
         historyStatus.textContent = "展示資料";
@@ -166,9 +199,13 @@ function renderDashboard() {
 
     if (todayData) {
 
-        usage.textContent = todayData.usage ?? "--";
-        playtime.textContent = todayData.playtime ?? "--";
-        lastuse.textContent = todayData.lastuse ?? "--";
+        usage.textContent = `${todayData.usage ?? "--"} 次`;
+
+        playtime.textContent =
+            formatDuration(todayData.playtime);
+
+        lastuse.textContent =
+            formatDuration(todayData.lastuse);
 
     } else {
 
@@ -209,13 +246,16 @@ demoButton.addEventListener("click", function () {
 
     const demoValues = [5, 8, 6, 10, 7, 9, 25];
 
+    // 展示用遊玩時間，單位為分鐘
+    const demoPlaytimeMinutes = [18, 32, 25, 48, 36, 55, 72];
+
     demoData = {};
 
     dates.forEach((date, index) => {
 
         demoData[date.key] = {
             usage: demoValues[index],
-            playtime: 18,
+            playtime: demoPlaytimeMinutes[index] * 60,
             lastuse: 5
         };
 
