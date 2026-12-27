@@ -1,177 +1,213 @@
 
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
 body {
-    font-family: Arial, sans-serif;
-    background: #f8fafc;
-    margin: 0;
-    padding: 24px;
-    color: #263238;
+  font-family: "Noto Sans TC", Arial, sans-serif;
+  background: #f3f6fb;
+  color: #263445;
+  padding: 30px 20px;
 }
 
-h1 {
-    font-size: 25px;
-    margin-bottom: 8px;
+.container {
+  max-width: 1150px;
+  margin: auto;
 }
 
-body > p {
-    margin-top: 0;
-    margin-bottom: 24px;
-    color: #64748b;
+.header {
+  background: linear-gradient(135deg, #246b58, #39977c);
+  color: white;
+  padding: 32px;
+  border-radius: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 6px 20px rgba(30, 80, 65, 0.12);
 }
 
-.dashboard {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+.header h1 {
+  font-size: 28px;
+  margin-bottom: 8px;
 }
 
-.card {
-    padding: 15px;
-    border-radius: 14px;
-    min-height: 70px;
-}
-
-.card h2 {
-    font-size: 14px;
-    font-weight: normal;
-    margin: 0 0 12px;
-}
-
-.card p {
-    font-size: 28px;
-    font-weight: bold;
-    margin: 0 0 8px;
-}
-
-.card span {
-    font-size: 13px;
-}
-
-/* 原本四個色塊，完整保留 */
-
-.usage {
-    background: #E2F4EF;
-    color: #087B50;
-}
-
-.playtime {
-    background: #E7EFFD;
-    color: #1766C2;
-}
-
-.lastuse {
-    background: #FFF3E2;
-    color: #B65A12;
+.header p {
+  font-size: 14px;
+  opacity: 0.85;
 }
 
 .connection {
-    background: #EEF0F2;
-    color: #273746;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: rgba(255,255,255,0.16);
+  padding: 11px 16px;
+  border-radius: 30px;
+  white-space: nowrap;
+  font-size: 14px;
 }
 
-.connection p {
-    font-size: 19px;
+#connectionDot {
+  width: 10px;
+  height: 10px;
+  background: #ffd166;
+  border-radius: 50%;
 }
 
-.history-title {
-    font-size: 18px;
-    margin-top: 22px;
+main {
+  margin-top: 32px;
 }
 
-.history {
-    border: 1px solid #dddddd;
-    border-radius: 12px;
-    padding: 12px;
-    min-height: 85px;
-    background: white;
+.overview,
+.chart-section {
+  margin-bottom: 35px;
 }
 
-.history-header {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    color: #52606B;
+h2 {
+  font-size: 22px;
+  color: #263e50;
 }
 
-.chart {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-around;
-    gap: 8px;
-    height: 180px;
-    padding: 15px 5px 25px;
+.subtitle {
+  color: #8996a5;
+  font-size: 13px;
+  margin-top: 5px;
+  margin-bottom: 22px;
 }
 
-.chart-item {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-end;
-    height: 100%;
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
 }
 
-.chart-bar {
-    width: 70%;
-    max-width: 35px;
-    background: #36A77B;
-    border-radius: 6px 6px 0 0;
+.data-card {
+  background: white;
+  padding: 25px 20px;
+  border-radius: 15px;
+  box-shadow: 0 3px 14px rgba(30,50,70,0.05);
+  border-top: 4px solid #39977c;
+  min-height: 175px;
 }
 
-.chart-label {
-    font-size: 11px;
-    color: #64748b;
-    margin-top: 8px;
-    white-space: nowrap;
+.usage-card {
+  border-color: #429b83;
 }
 
-.chart-value {
-    font-size: 12px;
-    color: #24734b;
-    font-weight: bold;
-    margin-bottom: 5px;
+.playtime-card {
+  border-color: #5b8de0;
 }
 
-.data-section {
-    margin-top: 25px;
-    padding: 15px;
-    background: white;
-    border: 1px solid #dddddd;
-    border-radius: 12px;
+.lastuse-card {
+  border-color: #e7a84b;
 }
 
-.data-section h2 {
-    font-size: 17px;
+.active-card {
+  border-color: #9674ce;
 }
 
-.data-section p {
-    font-size: 13px;
-    color: #64748b;
+.card-icon {
+  font-size: 27px;
+  margin-bottom: 15px;
 }
 
-button {
-    border: none;
-    border-radius: 8px;
-    padding: 11px 15px;
-    margin: 5px 5px 5px 0;
-    background: #27845F;
-    color: white;
-    font-size: 14px;
-    cursor: pointer;
+.data-card h3 {
+  font-size: 15px;
+  color: #778595;
+  font-weight: 500;
 }
 
-.secondary-button {
-    background: #64748b;
+.data-value {
+  margin-top: 12px;
+  font-size: 30px;
+  font-weight: 700;
+  color: #263e50;
+}
+
+.data-value small {
+  font-size: 14px;
+  color: #8996a5;
+  font-weight: 400;
+}
+
+.status-value {
+  font-size: 21px;
+}
+
+.chart-section {
+  background: white;
+  padding: 28px;
+  border-radius: 16px;
+  box-shadow: 0 3px 14px rgba(30,50,70,0.05);
+}
+
+.chart-container {
+  position: relative;
+  width: 100%;
+  height: 300px;
+}
+
+.chart-note {
+  color: #9aa5b1;
+  font-size: 12px;
+  text-align: center;
+  margin-top: 15px;
 }
 
 footer {
-    margin-top: 25px;
-    text-align: center;
-    color: #94a3b8;
-    font-size: 11px;
+  text-align: center;
+  color: #a0aab5;
+  font-size: 12px;
+  padding: 20px;
 }
 
-@media (max-width: 500px) {
-    body {
-        padding: 16px;
-    }
+@media (max-width: 850px) {
+  .card-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 550px) {
+  body {
+    padding: 15px 12px;
+  }
+
+  .header {
+    padding: 23px 18px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .header h1 {
+    font-size: 22px;
+  }
+
+  .card-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .data-card {
+    padding: 18px 13px;
+    min-height: 155px;
+  }
+
+  .data-value {
+    font-size: 24px;
+  }
+
+  .data-card h3 {
+    font-size: 13px;
+  }
+
+  .chart-section {
+    padding: 20px 14px;
+  }
+
+  .chart-container {
+    height: 250px;
+  }
 }
