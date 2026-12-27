@@ -1,91 +1,150 @@
 
 <!DOCTYPE html>
 <html lang="zh-TW">
+
 <head>
-  <link rel="stylesheet" href="./style.css">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>雞隻豐富化球監測系統</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>雞隻豐富化球監測系統</title>
+
+  <!-- 網站外觀 -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- 七日統計圖表 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 
 <body>
 
-    <header class="page-header">
+  <div class="container">
+
+    <!-- 網站標題 -->
+    <header class="header">
+
+      <div>
         <h1>雞隻豐富化球監測系統</h1>
         <p>Chicken Enrichment Ball Monitoring System</p>
+      </div>
+
+      <div class="connection">
+        <span id="connectionDot"></span>
+        <span id="connectionText">準備連線</span>
+      </div>
+
     </header>
+
 
     <main>
 
-        <section class="dashboard">
+      <!-- 即時使用狀況 -->
+      <section class="overview">
 
-            <div class="card usage">
-                <h2>使用次數 U</h2>
-                <p id="usage">--</p>
-                <span>次</span>
+        <h2>即時使用狀況</h2>
+        <p class="subtitle">Real-time Monitoring</p>
+
+        <div class="card-grid">
+
+          <!-- 使用次數 -->
+          <div class="data-card usage-card">
+
+            <div class="card-icon">🐔</div>
+
+            <h3>使用次數</h3>
+
+            <div class="data-value">
+              <span id="usage">等待資料</span>
+              <small>次</small>
             </div>
 
-            <div class="card playtime">
-                <h2>累積遊玩時間 T</h2>
-                <p id="playtime">--</p>
-                <span>分鐘</span>
+          </div>
+
+
+          <!-- 累積遊玩時間 -->
+          <div class="data-card playtime-card">
+
+            <div class="card-icon">⏱️</div>
+
+            <h3>累積遊玩時間</h3>
+
+            <div class="data-value">
+              <span id="playtime">等待資料</span>
             </div>
 
-            <div class="card lastuse">
-                <h2>距離上次使用 I</h2>
-                <p id="lastuse">--</p>
-                <span>分鐘</span>
+          </div>
+
+
+          <!-- 距離上次使用 -->
+          <div class="data-card lastuse-card">
+
+            <div class="card-icon">🕒</div>
+
+            <h3>距離上次使用</h3>
+
+            <div class="data-value">
+              <span id="lastuse">等待資料</span>
             </div>
 
-            <div class="card connection">
-                <h2>藍牙連線狀態</h2>
-                <p id="connection">尚未連線</p>
-                <span id="connectionText">等待 ESP32</span>
+          </div>
+
+
+          <!-- 活動狀態 -->
+          <div class="data-card active-card">
+
+            <div class="card-icon">📊</div>
+
+            <h3>目前活動狀態</h3>
+
+            <div class="data-value status-value">
+              <span id="active">等待資料</span>
             </div>
 
-        </section>
+          </div>
 
-        <section class="history-section">
+        </div>
 
-            <h2 class="history-title">近七日使用紀錄</h2>
+      </section>
 
-            <div class="history">
 
-                <div class="history-header">
-                    <span>每日使用次數</span>
-                    <span id="historyStatus">尚無資料</span>
-                </div>
+      <!-- 七日遊玩時間統計 -->
+      <section class="chart-section">
 
-                <div id="usageChart" class="chart"></div>
+        <h2>近七日遊玩時間</h2>
 
-            </div>
+        <p class="subtitle">
+          7-Day Playtime Statistics
+        </p>
 
-        </section>
+        <div class="chart-container">
 
-        <section class="data-section">
+          <canvas id="weeklyChart"></canvas>
 
-            <h2>資料管理</h2>
+        </div>
 
-            <p id="dataMode">目前尚未載入資料</p>
+        <p class="chart-note" id="chartNote">
+          等待歷史資料
+        </p>
 
-            <button id="demoButton">
-                載入展示資料
-            </button>
-            <button id="connectButton">連接 ESP32</button>
+      </section>
 
-            <button id="clearDemoButton" class="secondary-button">
-                清除展示資料
-            </button>
 
-        </section>
+      <!-- 頁尾 -->
+      <footer>
+
+        <p>Chicken Enrichment Ball Monitoring System</p>
+
+        <p>雞隻豐富化球監測系統</p>
+
+      </footer>
 
     </main>
 
-    <footer>
-        <p>Chicken Enrichment Ball Monitoring System</p>
-    </footer>
+  </div>
 
-    <script src="./script.js"></script>
+
+  <!-- 網站功能程式 -->
+  <script src="script.js"></script>
 
 </body>
+
 </html>
