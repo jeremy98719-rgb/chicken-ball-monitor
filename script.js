@@ -1,407 +1,305 @@
 
-// ===== 取得網站元素 =====
+// ========================================
+// 雞隻豐富化球監測系統
+// Firebase 即時資料 + 每日歷史紀錄
+// ========================================
 
-const usage = document.getElementById("usage");
-const playtime = document.getElementById("playtime");
-const lastuse = document.getElementById("lastuse");
+const FIREBASE_URL =
+  "https://chicken-ball-monitor-default-rtdb.asia-southeast1.firebasedatabase.app";
 
-const connection = document.getElementById("connection");
-const connectionText = document.getElementById("connectionText");
+// Firebase 資料位置
+const DEVICE_PATH = "/devices/ball001";
+const HISTORY_PATH = "/history/ball001";
 
-const historyStatus = document.getElementById("historyStatus");
-const chart = document.getElementById("usageChart");
-
-const dataMode = document.getElementById("dataMode");
-const connectButton = document.getElementById("connectButton");
-const demoButton = document.getElementById("demoButton");
-const clearDemoButton = document.getElementById("clearDemoButton");
+// 更新間隔：3 秒
+const UPDATE_INTERVAL = 3000;
 
 
-// ===== 資料保存名稱 =====
+// ========================================
+// 時間格式轉換
+// ========================================
 
-const REAL_DATA_KEY = "chickenBallData";
-const DEMO_DATA_KEY = "chickenBallDemoData";
+function formatTime(totalSeconds) {
 
+  let seconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
 
-// ===== ESP32 藍牙設定 =====
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainingSeconds = seconds % 60;
 
-const BLE_SERVICE_UUID =
-    "12345678-1234-5678-1234-56789abcdef0";
+  const result = [];
 
-const BLE_CHARACTERISTIC_UUID =
-    "12345678-1234-5678-1234-56789abcdef1";
+  if (hours > 0) result.push(hours + " 小時");
+  if (minutes > 0) result.push(minutes + " 分");
+  if (remainingSeconds > 0) result.push(remainingSeconds + " 秒");
 
-let bleDevice = null;
-let bleCharacteristic = null;
+  return result.length === 0 ? "0 秒" : result.join(" ");
 
-
-// ===== 時間換算：秒數轉時分秒 =====
-
-function formatDuration(seconds) {
-
-    seconds = Math.max(0, Math.floor(Number(seconds) || 0));
-
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const remainingSeconds = seconds % 60;
-
-    let result = [];
-
-    if (hours > 0) {
-        result.push(`${hours} 小時`);
-    }
-
-    if (minutes > 0) {
-        result.push(`${minutes} 分`);
-    }
-
-    if (remainingSeconds > 0 || result.length === 0) {
-        result.push(`${remainingSeconds} 秒`);
-    }
-
-    return result.join(" ");
 }
 
 
-// ===== 安全讀取資料 =====
-
-function readStorage(key) {
-    try {
-        return JSON.parse(localStorage.getItem(key) || "{}");
-    } catch (error) {
-        console.error("資料讀取失敗：", error);
-        return {};
-    }
-}
-
-let realData = readStorage(REAL_DATA_KEY);
-let demoData = readStorage(DEMO_DATA_KEY);
-
-
-// ===== 取得日期 =====
+// ========================================
+// 日期格式
+// ========================================
 
 function getDateKey(date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
 
-    return `${year}-${month}-${day}`;
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+
 }
 
 
-// ===== 取得近七日日期 =====
+// ========================================
+// 更新連線狀態
+// ========================================
 
-function getLastSevenDays() {
-    const result = [];
-    const today = new Date();
+function setConnectionStatus(connected) {
 
-    for (let i = 6; i >= 0; i--) {
-        const date = new Date(today);
-        date.setDate(today.getDate() - i);
+  const dot = document.getElementById("connectionDot");
+  const text = document.getElementById("connectionText");
 
-        result.push({
-            key: getDateKey(date),
-            label: `${date.getMonth() + 1}/${date.getDate()}`
-        });
-    }
+  if (!dot || !text) return;
 
-    return result;
+  if (connected) {
+    dot.style.background = "#35c98a";
+    text.textContent = "Firebase 已連線";
+  } else {
+    dot.style.background = "#e76b6b";
+    text.textContent = "連線中斷";
+  }
+
 }
 
 
-// ===== 保存真實資料 =====
+// ========================================
+// 更新即時資料
+// ========================================
 
-function saveRealData() {
-    localStorage.setItem(
-        REAL_DATA_KEY,
-        JSON.stringify(realData)
+function updateDashboard(data) {
+
+  document.getElementById("usage").textContent =
+    Number(data.usage ?? 0);
+
+  document.getElementById("playtime").textContent =
+    formatTime(data.playtime);
+
+  document.getElementById("lastuse").textContent =
+    formatTime(data.lastuse);
+
+  document.getElementById("active").textContent =
+    Number(data.active) === 1 ? "活動中" : "目前休息";
+
+}
+
+
+// ========================================
+// 七日圖表
+// ========================================
+
+let weeklyChart = null;
+let weeklyDates = [];
+
+function createWeeklyChart() {
+
+  const canvas = document.getElementById("weeklyChart");
+
+  if (!canvas || typeof Chart === "undefined") {
+    console.error("找不到圖表或 Chart.js 尚未載入");
+    return;
+  }
+
+  const labels = [];
+
+  weeklyDates = [];
+
+  for (let i = 6; i >= 0; i--) {
+
+    const date = new Date();
+    date.setDate(date.getDate() - i);
+
+    weeklyDates.push(getDateKey(date));
+
+    labels.push(
+      (date.getMonth() + 1) + "/" + date.getDate()
     );
-}
 
+  }
 
-// ===== 繪製近七日遊玩時間圖表 =====
+  weeklyChart = new Chart(canvas, {
 
-function drawChart(data, mode) {
+    type: "bar",
 
-    chart.innerHTML = "";
+    data: {
+      labels: labels,
 
-    const dates = getLastSevenDays();
+      datasets: [{
+        label: "遊玩時間（分鐘）",
+        data: [0, 0, 0, 0, 0, 0, 0],
+        borderRadius: 7,
+        backgroundColor: "#39977c"
+      }]
+    },
 
-    const chartData = dates.map(date => {
+    options: {
 
-        const seconds = Number(data[date.key]?.playtime || 0);
+      responsive: true,
+      maintainAspectRatio: false,
 
-        return {
-            ...date,
-            seconds: seconds,
-            minutes: Math.round(seconds / 60 * 10) / 10
-        };
-    });
+      scales: {
 
-    const maxValue = Math.max(
-        ...chartData.map(item => item.minutes),
-        1
-    );
+        y: {
+          beginAtZero: true,
 
-    chartData.forEach(itemData => {
+          title: {
+            display: true,
+            text: "遊玩時間（分鐘）"
+          },
 
-        const item = document.createElement("div");
-        item.className = "chart-item";
-
-        const number = document.createElement("div");
-        number.className = "chart-value";
-        number.textContent = `${itemData.minutes} 分`;
-
-        const bar = document.createElement("div");
-        bar.className = "chart-bar";
-
-        bar.style.height =
-            `${itemData.minutes / maxValue * 100}%`;
-
-        const label = document.createElement("div");
-        label.className = "chart-label";
-        label.textContent = itemData.label;
-
-        item.appendChild(number);
-        item.appendChild(bar);
-        item.appendChild(label);
-
-        chart.appendChild(item);
-    });
-
-    const hasData = chartData.some(item => item.seconds > 0);
-
-    if (mode === "demo") {
-        historyStatus.textContent = "展示資料";
-    } else if (hasData) {
-        historyStatus.textContent = "真實紀錄";
-    } else {
-        historyStatus.textContent = "尚無資料";
-    }
-}
-
-
-// ===== 更新監測畫面 =====
-
-function renderDashboard() {
-
-    demoData = readStorage(DEMO_DATA_KEY);
-    realData = readStorage(REAL_DATA_KEY);
-
-    const todayKey = getDateKey(new Date());
-
-    const hasDemo = Object.keys(demoData).length > 0;
-
-    const data = hasDemo ? demoData : realData;
-    const mode = hasDemo ? "demo" : "real";
-
-    const todayData = data[todayKey];
-
-    if (todayData) {
-
-        usage.textContent = `${todayData.usage ?? "--"} 次`;
-
-        playtime.textContent =
-            formatDuration(todayData.playtime);
-
-        lastuse.textContent =
-            formatDuration(todayData.lastuse);
-
-    } else {
-
-        usage.textContent = "--";
-        playtime.textContent = "--";
-        lastuse.textContent = "--";
-    }
-
-    if (mode === "demo") {
-        connection.textContent = "展示模式";
-        connectionText.textContent = "目前使用模擬資料";
-        dataMode.textContent = "目前顯示：展示資料";
-    } else {
-        connection.textContent = bleDevice?.gatt?.connected
-            ? "已連線"
-            : "尚未連線";
-
-        connectionText.textContent = bleDevice?.gatt?.connected
-            ? "ESP32 藍牙連線中"
-            : "等待 ESP32";
-
-        if (Object.keys(realData).length > 0) {
-            dataMode.textContent = "目前顯示：已保存的真實資料";
-        } else {
-            dataMode.textContent = "目前尚無真實監測資料";
+          ticks: {
+            stepSize: 0.1
+          }
         }
+
+      },
+
+      plugins: {
+        legend: {
+          display: true
+        }
+      }
+
     }
 
-    drawChart(data, mode);
+  });
+
 }
 
 
-// ===== 載入展示資料 =====
+// ========================================
+// 從 Firebase 讀取即時資料
+// ========================================
 
-demoButton.addEventListener("click", function () {
+async function loadFirebaseData() {
 
-    const dates = getLastSevenDays();
+  try {
 
-    const demoValues = [5, 8, 6, 10, 7, 9, 25];
+    const response = await fetch(
+      FIREBASE_URL + DEVICE_PATH + ".json"
+    );
 
-    // 展示用遊玩時間，單位為分鐘
-    const demoPlaytimeMinutes = [18, 32, 25, 48, 36, 55, 72];
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
 
-    demoData = {};
+    const data = await response.json();
 
-    dates.forEach((date, index) => {
+    if (!data) {
+      throw new Error("Firebase 尚無即時資料");
+    }
 
-        demoData[date.key] = {
-            usage: demoValues[index],
-            playtime: demoPlaytimeMinutes[index] * 60,
-            lastuse: 5
-        };
+    updateDashboard(data);
+
+    setConnectionStatus(true);
+
+  } catch (error) {
+
+    console.error("即時資料讀取失敗：", error);
+
+    setConnectionStatus(false);
+
+  }
+
+}
+
+
+// ========================================
+// 從 Firebase 讀取每日歷史紀錄
+// ========================================
+
+async function loadWeeklyHistory() {
+
+  try {
+
+    const response = await fetch(
+      FIREBASE_URL + HISTORY_PATH + ".json"
+    );
+
+    if (!response.ok) {
+      throw new Error("HTTP " + response.status);
+    }
+
+    const history = await response.json();
+
+    if (!weeklyChart) return;
+
+    // 取得最近七天的遊玩時間
+    const minutesData = weeklyDates.map(dateKey => {
+
+      if (!history || !history[dateKey]) {
+        return 0;
+      }
+
+      const seconds = Number(
+        history[dateKey].playtime ?? 0
+      );
+
+      return seconds / 60;
 
     });
 
-    localStorage.setItem(
-        DEMO_DATA_KEY,
-        JSON.stringify(demoData)
-    );
+    // 找出七天中的最大值
+    const maxValue = Math.max(...minutesData);
 
-    renderDashboard();
+    // 動態調整縱軸，讓短時間也看得清楚
+    const axisMax = maxValue === 0
+      ? 1
+      : Math.ceil(maxValue * 1.25 * 10) / 10;
 
-});
+    weeklyChart.data.datasets[0].data = minutesData;
 
+    weeklyChart.options.scales.y.max = axisMax;
 
-// ===== 清除展示資料 =====
+    weeklyChart.options.scales.y.ticks.stepSize =
+      axisMax <= 1 ? 0.1 : undefined;
 
-clearDemoButton.addEventListener("click", function () {
+    weeklyChart.update();
 
-    localStorage.removeItem(DEMO_DATA_KEY);
+    console.log("每日歷史紀錄讀取成功！");
+    console.log("近七日遊玩分鐘：", minutesData);
 
-    demoData = {};
+  } catch (error) {
 
-    renderDashboard();
+    console.error("每日歷史紀錄讀取失敗：", error);
 
-});
+  }
 
-
-// ===== 更新真實監測資料 =====
-
-function updateLiveData(payload) {
-
-    const todayKey = getDateKey(new Date());
-
-    realData = readStorage(REAL_DATA_KEY);
-
-    realData[todayKey] = {
-        usage: Number(payload.usage),
-        playtime: Number(payload.playtime),
-        lastuse: Number(payload.lastuse)
-    };
-
-    saveRealData();
-
-    localStorage.removeItem(DEMO_DATA_KEY);
-    demoData = {};
-
-    renderDashboard();
 }
 
-window.updateLiveData = updateLiveData;
 
+// ========================================
+// 啟動網站
+// ========================================
 
-// ===== ESP32 藍牙連線 =====
+document.addEventListener("DOMContentLoaded", function () {
 
-connectButton.addEventListener("click", async function () {
+  createWeeklyChart();
 
-    if (!navigator.bluetooth) {
-        connection.textContent = "不支援藍牙";
-        connectionText.textContent = "請使用支援 BLE 的瀏覽器";
-        return;
-    }
+  // 讀取即時資料
+  loadFirebaseData();
 
-    try {
+  // 讀取每日歷史資料
+  loadWeeklyHistory();
 
-        connection.textContent = "搜尋中";
-        connectionText.textContent = "正在尋找 ESP32";
+  // 每三秒更新一次
+  setInterval(function () {
 
-        bleDevice = await navigator.bluetooth.requestDevice({
-            filters: [
-                { namePrefix: "ChickenBall" }
-            ],
-            optionalServices: [BLE_SERVICE_UUID]
-        });
+    loadFirebaseData();
+    loadWeeklyHistory();
 
-        connection.textContent = "連線中";
-        connectionText.textContent = bleDevice.name;
-
-        const server = await bleDevice.gatt.connect();
-
-        const service = await server.getPrimaryService(
-            BLE_SERVICE_UUID
-        );
-
-        bleCharacteristic = await service.getCharacteristic(
-            BLE_CHARACTERISTIC_UUID
-        );
-
-        await bleCharacteristic.startNotifications();
-
-        bleCharacteristic.addEventListener(
-            "characteristicvaluechanged",
-            function (event) {
-
-                const rawData = new TextDecoder().decode(
-                    event.target.value
-                ).trim();
-
-                try {
-
-                    const payload = JSON.parse(rawData);
-
-                    if (
-                        !["usage", "playtime", "lastuse"].every(
-                            key => Number.isFinite(Number(payload[key]))
-                        )
-                    ) {
-                        throw new Error("資料格式不正確");
-                    }
-
-                    updateLiveData(payload);
-
-                    connection.textContent = "已連線";
-                    connectionText.textContent = "正在接收 ESP32 資料";
-
-                } catch (error) {
-                    console.error("資料解析失敗：", error);
-                }
-
-            }
-        );
-
-        connection.textContent = "已連線";
-        connectionText.textContent = "等待監測資料";
-
-        bleDevice.addEventListener(
-            "gattserverdisconnected",
-            function () {
-                connection.textContent = "已斷線";
-                connectionText.textContent = "ESP32 連線中斷";
-                bleCharacteristic = null;
-            }
-        );
-
-    } catch (error) {
-
-        console.error("藍牙連線失敗：", error);
-
-        connection.textContent = "尚未連線";
-        connectionText.textContent = "搜尋取消或連線失敗";
-
-    }
+  }, UPDATE_INTERVAL);
 
 });
-
-
-// ===== 網站開啟時自動讀取 =====
-
-renderDashboard();
